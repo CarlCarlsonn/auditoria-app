@@ -1,0 +1,1590 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auditoría · Gestión Mensual + Técnicos</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            background: #f4f7fc;
+            padding: 20px;
+            color: #1a2639;
+        }
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        h1 {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 600;
+            font-size: 26px;
+            color: #0b2b4a;
+            margin-bottom: 18px;
+            border-bottom: 2px solid #cfddee;
+            padding-bottom: 14px;
+            flex-wrap: wrap;
+        }
+        h1 small {
+            font-size: 15px;
+            font-weight: 400;
+            color: #2c577a;
+            margin-left: 8px;
+        }
+        .nav-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 16px;
+            background: white;
+            padding: 12px 22px;
+            border-radius: 60px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 12px rgba(0,20,40,0.03);
+            border: 1px solid #e2ecf9;
+            align-items: center;
+        }
+        .nav-bar .label {
+            font-weight: 500;
+            color: #1f4970;
+            margin-right: 6px;
+        }
+        .nav-bar select {
+            padding: 8px 14px;
+            border-radius: 40px;
+            border: 1px solid #c7d9eb;
+            background: white;
+            font-size: 14px;
+            min-width: 180px;
+            cursor: pointer;
+        }
+        .nav-bar .btn {
+            background: #e3eef9;
+            border: none;
+            padding: 6px 18px;
+            border-radius: 40px;
+            font-weight: 500;
+            color: #134b74;
+            cursor: pointer;
+            transition: 0.1s;
+            font-size: 14px;
+        }
+        .nav-bar .btn:hover {
+            background: #cbe0f2;
+        }
+        .nav-bar .btn-home {
+            background: #1d6f9c;
+            color: white;
+            padding: 6px 20px;
+            font-weight: 600;
+        }
+        .nav-bar .btn-home:hover {
+            background: #135a80;
+        }
+        .nav-bar .btn-tab {
+            background: #e8f0fe;
+            border: 1px solid #b6cee6;
+        }
+        .nav-bar .btn-tab.active {
+            background: #1d6f9c;
+            color: white;
+            border-color: #1d6f9c;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            background: white;
+            border-radius: 20px;
+            padding: 14px 16px;
+            border: 1px solid #e2ecf9;
+            box-shadow: 0 4px 12px rgba(0,20,40,0.02);
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .kpi-card:hover {
+            background: #f0f6fe;
+            border-color: #7ba9cc;
+        }
+        .kpi-card .label {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #577b9a;
+        }
+        .kpi-card .value {
+            font-size: 26px;
+            font-weight: 700;
+            color: #0d2844;
+        }
+        .kpi-card .sub {
+            font-size: 13px;
+            color: #3f6b8a;
+        }
+        .row-2col {
+            display: grid;
+            grid-template-columns: 1.7fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+        .card {
+            background: white;
+            border-radius: 24px;
+            padding: 18px 20px;
+            border: 1px solid #e2ecf9;
+            box-shadow: 0 4px 16px rgba(0,20,40,0.02);
+        }
+        .card h3 {
+            font-weight: 600;
+            font-size: 17px;
+            color: #1d3b5a;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .badge {
+            background: #dce8f5;
+            border-radius: 40px;
+            padding: 2px 14px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #1f4970;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            text-align: left;
+            padding: 8px 6px 8px 0;
+            font-weight: 600;
+            color: #1f4970;
+            border-bottom: 1px solid #d4e0ed;
+        }
+        td {
+            padding: 7px 6px 7px 0;
+            border-bottom: 1px solid #eaf1f9;
+        }
+        .clickable-row {
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        .clickable-row:hover {
+            background: #eef5fc;
+        }
+        .clickable-cell {
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        .clickable-cell:hover {
+            background: #eef5fc;
+            border-radius: 4px;
+        }
+        .diff-faltante { color: #b13e3e; font-weight: 600; }
+        .diff-sobrante { color: #0f7b3a; font-weight: 600; }
+        .diff-zero { color: #5f7d9c; }
+        .semaphore {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 6px;
+        }
+        .semaphore.green { background: #1f9d5a; }
+        .semaphore.yellow { background: #e6b422; }
+        .semaphore.red { background: #c73a3a; }
+        .semaphore.gray { background: #a0b8cf; }
+        .scroll-table {
+            max-height: 280px;
+            overflow-y: auto;
+        }
+        .scroll-table::-webkit-scrollbar { width: 5px; }
+        .scroll-table::-webkit-scrollbar-track { background: #eaf1f9; border-radius: 12px; }
+        .scroll-table::-webkit-scrollbar-thumb { background: #b6cee6; border-radius: 12px; }
+        .detail-view {
+            margin-top: 24px;
+            border-top: 2px dashed #c7d9eb;
+            padding-top: 22px;
+        }
+        .detail-view h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #0b2b4a;
+            margin-bottom: 14px;
+        }
+        .flex { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+        .mt-2 { margin-top: 14px; }
+        .footer { margin-top: 28px; font-size: 13px; color: #3f6b8a; border-top: 1px solid #d4e0ed; padding-top: 16px; text-align: right; }
+        @media (max-width: 700px) {
+            .row-2col { grid-template-columns: 1fr; }
+            .nav-bar { border-radius: 30px; padding: 12px 16px; }
+        }
+        .tag {
+            background: #eaf1f9;
+            border-radius: 30px;
+            padding: 2px 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .upload-area {
+            background: #f0f6fe;
+            border: 2px dashed #b6cee6;
+            border-radius: 40px;
+            padding: 6px 18px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: 0.15s;
+            font-size: 14px;
+        }
+        .upload-area:hover {
+            background: #e3eef9;
+            border-color: #7ba9cc;
+        }
+        .upload-area input[type="file"] {
+            display: none;
+        }
+        .tec-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 12px;
+        }
+        .tec-stats .stat-card {
+            background: #f8faff;
+            border-radius: 16px;
+            padding: 12px 16px;
+            border: 1px solid #e2ecf9;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .tec-stats .stat-card:hover {
+            background: #eef5fc;
+            border-color: #7ba9cc;
+        }
+        .tec-stats .stat-card .num {
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .tec-stats .stat-card .lbl {
+            font-size: 13px;
+            color: #3f6b8a;
+        }
+        .tec-list-compact {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            margin-top: 6px;
+        }
+        .tec-list-compact .tec-tag {
+            background: white;
+            border-radius: 30px;
+            padding: 3px 16px;
+            font-size: 13px;
+            border: 1px solid #d4e0ed;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .tec-list-compact .tec-tag:hover {
+            background: #eef5fc;
+            border-color: #7ba9cc;
+        }
+        .tec-list-compact .tec-tag.diff {
+            border-color: #c73a3a;
+            background: #fff5f5;
+        }
+        .tec-list-compact .tec-tag.diff:hover {
+            background: #ffe8e8;
+        }
+        .tec-list-compact .tec-tag.ok {
+            border-color: #7fc9a5;
+            background: #f0faf5;
+        }
+        .tec-list-compact .tec-tag.ok:hover {
+            background: #ddf5e8;
+        }
+        .top-list li {
+            cursor: pointer;
+            transition: background 0.1s;
+            padding: 6px 0;
+            border-bottom: 1px solid #eaf1f9;
+            display: flex;
+            justify-content: space-between;
+        }
+        .top-list li:hover {
+            background: #eef5fc;
+        }
+        .home-badge {
+            background: #1d6f9c;
+            color: white;
+            border-radius: 30px;
+            padding: 2px 14px;
+            font-size: 12px;
+            font-weight: 500;
+            margin-left: 8px;
+        }
+        .chart-container {
+            height: 120px;
+            position: relative;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .tec-list-editable {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .tec-list-editable table td {
+            padding: 6px 10px 6px 0;
+            vertical-align: middle;
+        }
+        .tec-list-editable .btn-sm {
+            background: #e3eef9;
+            border: none;
+            border-radius: 20px;
+            padding: 3px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+        .tec-list-editable .btn-sm:hover {
+            background: #cbe0f2;
+        }
+        .tec-list-editable .btn-sm.danger {
+            color: #b13e3e;
+        }
+        .tec-list-editable .btn-sm.danger:hover {
+            background: #fde8e8;
+        }
+        .tec-list-editable .btn-sm.success {
+            color: #1f9d5a;
+        }
+        .tec-list-editable .btn-sm.success:hover {
+            background: #e0f5e8;
+        }
+        .input-sm {
+            border: 1px solid #c7d9eb;
+            border-radius: 20px;
+            padding: 4px 12px;
+            font-size: 13px;
+            width: 100%;
+            min-width: 120px;
+        }
+        .input-sm:focus {
+            outline: none;
+            border-color: #1d6f9c;
+            box-shadow: 0 0 0 2px rgba(29,111,156,0.2);
+        }
+        .month-selector {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .month-selector input[type="month"] {
+            padding: 6px 12px;
+            border-radius: 30px;
+            border: 1px solid #c7d9eb;
+            font-size: 14px;
+        }
+        .status-auditado {
+            color: #1f9d5a;
+            font-weight: 600;
+        }
+        .status-pendiente {
+            color: #c73a3a;
+            font-weight: 600;
+        }
+        .summary-note {
+            background: #f0f6fe;
+            border-radius: 12px;
+            padding: 8px 16px;
+            margin-bottom: 12px;
+            font-size: 14px;
+            color: #1f4970;
+        }
+        .mes-tag {
+            background: #dce8f5;
+            border-radius: 30px;
+            padding: 1px 12px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #1f4970;
+        }
+        .tec-row-auditado {
+            background: #f6fcf9;
+        }
+        .tec-row-pendiente {
+            background: #fffbf5;
+        }
+        .tec-row-auditado:hover {
+            background: #e8f5ef;
+        }
+        .tec-row-pendiente:hover {
+            background: #fdf3e8;
+        }
+        .diff-row-faltante {
+            background: #fff5f5;
+        }
+        .diff-row-faltante:hover {
+            background: #ffe8e8;
+        }
+        .diff-row-sobrante {
+            background: #f5fff8;
+        }
+        .diff-row-sobrante:hover {
+            background: #e8f5ef;
+        }
+        .ok-row {
+            background: #f9fcf9;
+        }
+        .ok-row:hover {
+            background: #f0f8f0;
+        }
+        .section-divider {
+            background: #eaf1f9;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #1f4970;
+            margin: 10px 0 6px 0;
+        }
+        .tec-actions {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .mes-edit-input {
+            border: 1px solid #c7d9eb;
+            border-radius: 20px;
+            padding: 2px 10px;
+            font-size: 12px;
+            width: 130px;
+        }
+        .mes-edit-input:focus {
+            outline: none;
+            border-color: #1d6f9c;
+            box-shadow: 0 0 0 2px rgba(29,111,156,0.2);
+        }
+        .admin-panel {
+            background: #f8faff;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            border: 1px solid #e2ecf9;
+        }
+        .admin-panel .btn {
+            margin-right: 8px;
+        }
+        .admin-panel input[type="text"] {
+            border: 1px solid #c7d9eb;
+            border-radius: 30px;
+            padding: 6px 16px;
+            font-size: 14px;
+            min-width: 250px;
+        }
+        .admin-panel input[type="text"]:focus {
+            outline: none;
+            border-color: #1d6f9c;
+        }
+        .admin-panel .help-text {
+            font-size: 13px;
+            color: #3f6b8a;
+            margin-top: 8px;
+        }
+        .btn-success {
+            background: #1f9d5a;
+            color: white;
+        }
+        .btn-success:hover {
+            background: #158a4a;
+        }
+        .btn-danger {
+            background: #c73a3a;
+            color: white;
+        }
+        .btn-danger:hover {
+            background: #b12e2e;
+        }
+        .diff-label-faltante {
+            color: #b13e3e;
+            font-weight: 600;
+        }
+        .diff-label-sobrante {
+            color: #0f7b3a;
+            font-weight: 600;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+<div class="dashboard" id="app">
+    <h1>
+        📦 Auditoría Bodegas Móviles
+        <small>gestión mensual + técnicos</small>
+        <span class="home-badge" id="viewBadge">🌐 Global</span>
+    </h1>
+
+    <!-- Navegación -->
+    <div class="nav-bar">
+        <button class="btn btn-home" onclick="resetView()">🏠 Inicio</button>
+        <button class="btn btn-tab active" onclick="switchTab('auditoria')" id="tabAuditoria">📊 Auditoría</button>
+        <button class="btn btn-tab" onclick="switchTab('tecnicos')" id="tabTecnicos">👥 Técnicos</button>
+        <span class="label">🔍 Ir a técnico:</span>
+        <select id="tecnicoSelect" onchange="navegarTecnico(this.value)"></select>
+        <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+            <span>📤 Cargar Excel (mes)</span>
+            <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="cargarExcel(event)">
+        </div>
+        <span style="margin-left: auto; font-size:14px; color:#2c577a;">
+            <span class="tag" id="viewModeTag">Vista: global</span>
+            <span class="tag" id="rowCountTag">0 filas</span>
+        </span>
+    </div>
+
+    <!-- ===== TAB AUDITORÍA ===== -->
+    <div id="tabAuditoriaContent" class="tab-content active">
+        <!-- KPIs -->
+        <div class="kpi-grid" id="kpiContainer"></div>
+
+        <!-- Resumen técnicos -->
+        <div class="card" style="margin-bottom:20px;">
+            <h3>👥 Técnicos · resumen <span class="badge">clic para filtrar</span></h3>
+            <div class="tec-stats" id="tecStatsContainer">
+                <div class="stat-card" id="statConDiff" onclick="filtrarTecnicosConDiff()">
+                    <div class="num" id="tecConDiff">0</div>
+                    <div class="lbl">con diferencias</div>
+                </div>
+                <div class="stat-card" id="statSinDiff" onclick="filtrarTecnicosSinDiff()">
+                    <div class="num" id="tecSinDiff">0</div>
+                    <div class="lbl">sin diferencias</div>
+                </div>
+            </div>
+            <div id="tecListContainer" class="tec-list-compact"></div>
+        </div>
+
+        <!-- vista principal -->
+        <div class="row-2col" id="mainRow">
+            <div class="card">
+                <h3>📌 Top 10 items por diferencia <span class="badge">clic código → detalle</span></h3>
+                <div class="scroll-table">
+                    <table><thead><tr><th>Código</th><th>Descripción</th><th>Dif.</th><th>Estado</th></tr></thead>
+                    <tbody id="topItemsBody"></tbody></table>
+                </div>
+            </div>
+            <div class="card">
+                <h3>🧑‍🔧 Top 10 técnicos · dif. absoluta <span class="badge">clic nombre → detalle</span></h3>
+                <ul class="top-list" id="topTecnicosList" style="list-style:none; margin-bottom:10px;"></ul>
+                <div class="chart-container">
+                    <canvas id="tecnicosChart" width="300" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- detalle -->
+        <div class="detail-view" id="detailView">
+            <h2 id="detailTitle">📋 Detalle</h2>
+            <div id="detailContent">
+                <p style="color:#3f6b8a;">Selecciona un técnico o haz clic en un código para ver el detalle.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TAB TÉCNICOS ===== -->
+    <div id="tabTecnicosContent" class="tab-content">
+        <div class="card">
+            <h3>📋 Listado oficial de técnicos <span class="badge">editable</span></h3>
+            
+            <!-- Panel de administración -->
+            <div class="admin-panel">
+                <h4 style="margin-bottom:10px; color:#1d3b5a;">⚙️ Administrar técnicos</h4>
+                <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+                    <input type="text" id="nuevoTecnicoInput" placeholder="Nombre del nuevo técnico" style="border:1px solid #c7d9eb;border-radius:30px;padding:6px 16px;font-size:14px;min-width:250px;">
+                    <button class="btn btn-success" onclick="agregarTecnicoDesdeInput()">+ Agregar</button>
+                    <button class="btn" onclick="exportarTecnicos()">📤 Exportar</button>
+                    <button class="btn" onclick="cargarTecnicosDesdeExcel()">📥 Importar desde Excel</button>
+                </div>
+                <div class="help-text">
+                    💡 Escribe el nombre del técnico y presiona "Agregar". Para editar un nombre existente, haz clic en el lápiz ✏️ en la columna Acciones.
+                </div>
+            </div>
+
+            <div class="month-selector" style="margin-bottom:12px;">
+                <span>Filtrar por mes auditado:</span>
+                <input type="month" id="filtroMesTecnicos" onchange="renderTecnicos()">
+                <button class="btn" onclick="limpiarFiltroMes()">Limpiar</button>
+                <span style="margin-left:auto;font-size:13px;color:#3f6b8a;">
+                    <span class="semaphore green"></span> Auditado · 
+                    <span class="semaphore red"></span> Pendiente
+                </span>
+            </div>
+            <div class="tec-list-editable" id="tecnicosListContainer">
+                <table>
+                    <thead><tr><th>#</th><th>Técnico</th><th>Estado</th><th>Mes auditoría</th><th>Acciones</th></tr></thead>
+                    <tbody id="tecnicosListBody"></tbody>
+                </table>
+            </div>
+            <p style="margin-top:12px; font-size:13px; color:#3f6b8a;">
+                💡 <strong>Auditados primero</strong> · Haz clic en el nombre del técnico para ver su auditoría.
+                Puedes editar el nombre, eliminar o asignar el mes de auditoría manualmente.
+            </p>
+        </div>
+    </div>
+
+    <div class="footer">
+        ⚡ Diferencia = Virtual − Físico · 
+        <span class="diff-label-faltante">🔴 Negativo = Sobrante (sobra stock físico)</span> · 
+        <span class="diff-label-sobrante">🟢 Positivo = Faltante (falta stock físico)</span> ·
+        <span class="tag">clic en código → detalle agrupado</span>
+        <span class="tag">📤 sube Excel con mismo formato</span>
+        <span class="tag">💾 Datos guardados en Google Sheets (nube)</span>
+    </div>
+</div>
+
+<script>
+    // ============================================================
+    // 1. LISTADO OFICIAL DE TÉCNICOS
+    // ============================================================
+    const TECNICOS_DEFAULT = [
+        "Victor Manuel Cardenas Andrade",
+        "Luis Humberto Galdames Oyarzun",
+        "Pedro Israel Quilenan Lopez",
+        "Eliseo Eliecer Gallardo Vargas",
+        "Luis Roberto Fuentes Munoz",
+        "Thomas Andres Solis Vergara",
+        "Marcelo Israel Rebolledo Quezada",
+        "David Elias Molina Campos",
+        "Edison Bayron Foitzick Ojeda",
+        "Hector Eduardo Inostroza Barrientos",
+        "Jose Rodrigo Ordenes Chamorro",
+        "Jimmy Alejandro Poblete Poblete",
+        "Hector Hernan Campos Duarte",
+        "Maicol Rene Jara Soto",
+        "Victor Omar Hernandez Gonzalez",
+        "Byron Andres Valenzuela Montoya",
+        "Carlos Adolfo Diaz Leiva",
+        "Bastian Elias Jimenez Silva",
+        "Juan Manuel Quintana Aguilar",
+        "Pedro Israel Lopez Quilenan"
+    ];
+
+    // ============================================================
+    // 2. ESTADO GLOBAL
+    // ============================================================
+    let rawRows = [];
+    let tecnicosList = [];
+    let currentView = { type: 'global', filter: null };
+    let currentTab = 'auditoria';
+
+    // ============================================================
+    // CONFIGURACIÓN - URL DE GOOGLE SHEETS
+    // ============================================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbwIgmPkRy7bjIVv_dwpLmaKM869CoIBCaDOKfa41wAq9tK8yV9C5pbo1VXLxFvmzo5r/exec';
+
+    // ============================================================
+    // 3. CARGA / GUARDADO EN GOOGLE SHEETS
+    // ============================================================
+    async function loadFromStorage() {
+        try {
+            const response = await fetch(`${API_URL}?action=getData`);
+            const data = await response.json();
+            if (data && data.rows && data.tecnicos) {
+                rawRows = data.rows;
+                tecnicosList = data.tecnicos.map(t => ({
+                    nombre: t.nombre,
+                    auditado: t.auditado === true || t.auditado === 'Sí' || t.auditado === 'TRUE',
+                    fecha: '',
+                    mes: t.mes || ''
+                }));
+                // Limpiar duplicados
+                const seen = new Set();
+                tecnicosList = tecnicosList.filter(t => {
+                    if (seen.has(t.nombre)) return false;
+                    seen.add(t.nombre);
+                    return true;
+                });
+                return true;
+            }
+            return false;
+        } catch (error) {
+            console.error('Error cargando desde Google Sheets:', error);
+            return false;
+        }
+    }
+
+    async function saveToStorage() {
+        try {
+            const payload = {
+                rows: rawRows,
+                tecnicos: tecnicosList.map(t => ({
+                    nombre: t.nombre,
+                    auditado: t.auditado,
+                    mes: t.mes || ''
+                }))
+            };
+            await fetch(API_URL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ action: 'saveData', payload: payload })
+            });
+            console.log('✅ Datos guardados en Google Sheets');
+            return true;
+        } catch (error) {
+            console.error('Error guardando en Google Sheets:', error);
+            return false;
+        }
+    }
+
+    // ============================================================
+    // 4. FUNCIONES DE RENDERIZADO
+    // ============================================================
+    function getDiffLabel(diff) {
+        if (diff === 0) return { text: 'OK', cls: 'diff-zero', emoji: '✅', type: 'ok' };
+        if (diff < 0) return { text: 'Sobrante', cls: 'diff-sobrante', emoji: '🟢', type: 'sobrante' };
+        return { text: 'Faltante', cls: 'diff-faltante', emoji: '🔴', type: 'faltante' };
+    }
+
+    function renderGlobal() {
+        if (!rawRows.length) {
+            document.getElementById('kpiContainer').innerHTML = `<div class="kpi-card"><div class="value">Sin datos</div><div class="sub">carga un Excel</div></div>`;
+            document.getElementById('topItemsBody').innerHTML = '<tr><td colspan="4">Sin datos</td></tr>';
+            document.getElementById('topTecnicosList').innerHTML = '<li>Sin datos</li>';
+            document.getElementById('tecConDiff').textContent = '0';
+            document.getElementById('tecSinDiff').textContent = '0';
+            document.getElementById('tecListContainer').innerHTML = '';
+            document.getElementById('rowCountTag').textContent = '0 filas';
+            if (window.tecChart) window.tecChart.destroy();
+            return;
+        }
+
+        const totalItems = rawRows.length;
+        const totalVirtual = rawRows.reduce((s, r) => s + r.Virtual, 0);
+        const totalFisico = rawRows.reduce((s, r) => s + r.Fisico, 0);
+        const totalDiff = totalVirtual - totalFisico;
+        const itemsWithDiff = rawRows.filter(r => r.Diferencia !== 0).length;
+        const uniqueCodes = new Set(rawRows.map(r => r.Codigo)).size;
+
+        const diffInfo = getDiffLabel(totalDiff);
+
+        document.getElementById('kpiContainer').innerHTML = `
+            <div class="kpi-card" onclick="filtrarItemsAuditados()">
+                <div class="label">Ítems auditados</div>
+                <div class="value">${uniqueCodes}</div>
+                <div class="sub">${totalItems} registros, ${itemsWithDiff} con diff</div>
+            </div>
+            <div class="kpi-card" onclick="filtrarVirtual()">
+                <div class="label">Total virtual</div>
+                <div class="value">${totalVirtual.toFixed(1)}</div>
+                <div class="sub">unidades</div>
+            </div>
+            <div class="kpi-card" onclick="filtrarFisico()">
+                <div class="label">Total físico</div>
+                <div class="value">${totalFisico.toFixed(1)}</div>
+                <div class="sub">unidades</div>
+            </div>
+            <div class="kpi-card" onclick="filtrarDiferencia()">
+                <div class="label">Diferencia global</div>
+                <div class="value ${diffInfo.cls}">${totalDiff.toFixed(1)}</div>
+                <div class="sub">${diffInfo.emoji} ${diffInfo.text}</div>
+            </div>
+        `;
+
+        // Top items
+        const sorted = [...rawRows].sort((a,b) => Math.abs(b.Diferencia) - Math.abs(a.Diferencia)).slice(0,10);
+        const tbody = document.getElementById('topItemsBody');
+        tbody.innerHTML = sorted.map(r => {
+            const info = getDiffLabel(r.Diferencia);
+            return `
+            <tr class="clickable-row" onclick="navegarCodigo('${r.Codigo}')">
+                <td><strong>${r.Codigo}</strong></td>
+                <td style="font-size:12px;">${r.Descripcion}</td>
+                <td class="${info.cls}">${r.Diferencia}</td>
+                <td>${info.emoji} ${info.text}</td>
+            </tr>`;
+        }).join('');
+
+        // Técnicos
+        const tecMap = new Map();
+        rawRows.forEach(r => {
+            if (!tecMap.has(r.Tecnico)) tecMap.set(r.Tecnico, { totalDiff: 0, count: 0, hasDiff: false });
+            const t = tecMap.get(r.Tecnico);
+            t.totalDiff += r.Diferencia;
+            t.count += 1;
+            if (r.Diferencia !== 0) t.hasDiff = true;
+        });
+        const tecArr = Array.from(tecMap.entries()).map(([nombre, data]) => ({ nombre, ...data, abs: Math.abs(data.totalDiff) }));
+        const conDiff = tecArr.filter(t => t.hasDiff);
+        const sinDiff = tecArr.filter(t => !t.hasDiff);
+        document.getElementById('tecConDiff').textContent = conDiff.length;
+        document.getElementById('tecSinDiff').textContent = sinDiff.length;
+        const listContainer = document.getElementById('tecListContainer');
+        listContainer.innerHTML = '';
+        conDiff.forEach(t => {
+            const span = document.createElement('span');
+            span.className = 'tec-tag diff';
+            const info = getDiffLabel(t.totalDiff);
+            span.textContent = `${t.nombre} (${info.emoji} ${t.totalDiff.toFixed(1)})`;
+            span.onclick = () => navegarTecnico(t.nombre);
+            listContainer.appendChild(span);
+        });
+        sinDiff.forEach(t => {
+            const span = document.createElement('span');
+            span.className = 'tec-tag ok';
+            span.textContent = `${t.nombre} (✅ 0)`;
+            span.onclick = () => navegarTecnico(t.nombre);
+            listContainer.appendChild(span);
+        });
+
+        tecArr.sort((a,b) => b.abs - a.abs);
+        const top10 = tecArr.slice(0,10);
+        const list = document.getElementById('topTecnicosList');
+        list.innerHTML = top10.map((t, i) => {
+            const info = getDiffLabel(t.totalDiff);
+            return `
+            <li onclick="navegarTecnico('${t.nombre}')">
+                <span><span style="font-weight:500; color:#3b6588; margin-right:8px;">#${i+1}</span>${t.nombre}</span>
+                <span class="${info.cls}">${info.emoji} ${t.totalDiff.toFixed(1)}</span>
+            </li>`;
+        }).join('');
+
+        const ctx = document.getElementById('tecnicosChart').getContext('2d');
+        const top5 = top10.slice(0,5);
+        if (window.tecChart) window.tecChart.destroy();
+        window.tecChart = new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: top5.map(t => t.nombre.split(' ').slice(0,2).join(' ')),
+                datasets: [{
+                    label: 'Diferencia',
+                    data: top5.map(t => t.totalDiff),
+                    backgroundColor: top5.map(t => t.totalDiff < 0 ? '#1f9d5a' : t.totalDiff > 0 ? '#c73a3a' : '#a0b8cf'),
+                    borderRadius: 6,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { 
+                    legend: { display: false },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                const idx = context.dataIndex;
+                                const t = top5[idx];
+                                const info = getDiffLabel(t.totalDiff);
+                                return `${t.nombre}: ${info.emoji} ${t.totalDiff.toFixed(1)} (${info.text})`;
+                            }
+                        }
+                    }
+                },
+                scales: { y: { grid: { color: '#e0eaf5' } } },
+                onClick: function(e, elements) {
+                    if (elements.length > 0) {
+                        const idx = elements[0].index;
+                        navegarTecnico(top5[idx].nombre);
+                    }
+                }
+            }
+        });
+
+        document.getElementById('rowCountTag').textContent = `${rawRows.length} filas`;
+        const select = document.getElementById('tecnicoSelect');
+        const currentVal = select.value;
+        select.innerHTML = '<option value="">Seleccionar</option>';
+        tecArr.forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.nombre;
+            opt.textContent = t.nombre;
+            select.appendChild(opt);
+        });
+        if (currentVal && tecArr.some(t => t.nombre === currentVal)) select.value = currentVal;
+        else select.value = '';
+
+        actualizarEstadoTecnicos();
+        renderTecnicos();
+    }
+
+    // ============================================================
+    // 5. NAVEGACIÓN
+    // ============================================================
+    window.navegarTecnico = function(nombre) {
+        if (!nombre || !rawRows.length) return;
+        const rows = rawRows.filter(r => r.Tecnico === nombre);
+        
+        const faltantes = rows.filter(r => r.Diferencia > 0);
+        const sobrantes = rows.filter(r => r.Diferencia < 0);
+        const sinDiff = rows.filter(r => r.Diferencia === 0);
+        
+        faltantes.sort((a, b) => b.Diferencia - a.Diferencia);
+        sobrantes.sort((a, b) => a.Diferencia - b.Diferencia);
+        
+        document.getElementById('viewModeTag').textContent = `Técnico: ${nombre}`;
+        document.getElementById('viewBadge').textContent = `👤 ${nombre.split(' ').slice(0,2).join(' ')}`;
+        
+        const totalDiff = rows.reduce((s, r) => s + r.Diferencia, 0);
+        const diffInfo = getDiffLabel(totalDiff);
+        const estadoGeneral = totalDiff === 0 ? '✅ Sin diferencias' : `${diffInfo.emoji} ${diffInfo.text}`;
+        
+        document.getElementById('detailTitle').textContent = `👤 Técnico: ${nombre}  (${rows.length} items)  ·  ${estadoGeneral}`;
+        
+        let html = `<div class="summary-note">
+            <strong>${nombre}</strong> · ${rows.length} items · 
+            <span class="${diffInfo.cls}">Diferencia total: ${totalDiff.toFixed(1)} (${diffInfo.text})</span>
+            ${faltantes.length > 0 ? ` · <span class="diff-faltante">🔴 ${faltantes.length} faltantes</span>` : ''}
+            ${sobrantes.length > 0 ? ` · <span class="diff-sobrante">🟢 ${sobrantes.length} sobrantes</span>` : ''}
+            ${sinDiff.length > 0 ? ` · ✅ ${sinDiff.length} items OK` : ''}
+        </div>`;
+        
+        if (faltantes.length > 0) {
+            html += `<div class="section-divider" style="background:#fde8e8;color:#b13e3e;">🔴 Items FALTANTES (${faltantes.length})</div>`;
+            html += `<table><thead><tr><th>Código</th><th>Descripción</th><th>Virtual</th><th>Físico</th><th>Dif.</th><th>Estado</th></tr></thead><tbody>`;
+            faltantes.forEach(r => {
+                html += `<tr class="diff-row-faltante"><td><strong class="clickable-cell" onclick="navegarCodigo('${r.Codigo}')" style="color:#1d6f9c;">${r.Codigo}</strong></td>
+                    <td>${r.Descripcion}</td><td>${r.Virtual}</td><td>${r.Fisico}</td>
+                    <td class="diff-faltante">${r.Diferencia}</td>
+                    <td>🔴 Faltante</td></tr>`;
+            });
+            html += `</tbody></table>`;
+        }
+        
+        if (sobrantes.length > 0) {
+            html += `<div class="section-divider" style="background:#e8f5ef;color:#0f7b3a;margin-top:12px;">🟢 Items SOBRANTES (${sobrantes.length})</div>`;
+            html += `<table><thead><tr><th>Código</th><th>Descripción</th><th>Virtual</th><th>Físico</th><th>Dif.</th><th>Estado</th></tr></thead><tbody>`;
+            sobrantes.forEach(r => {
+                html += `<tr class="diff-row-sobrante"><td><strong class="clickable-cell" onclick="navegarCodigo('${r.Codigo}')" style="color:#1d6f9c;">${r.Codigo}</strong></td>
+                    <td>${r.Descripcion}</td><td>${r.Virtual}</td><td>${r.Fisico}</td>
+                    <td class="diff-sobrante">${r.Diferencia}</td>
+                    <td>🟢 Sobrante</td></tr>`;
+            });
+            html += `</tbody></table>`;
+        }
+        
+        if (sinDiff.length > 0) {
+            html += `<div class="section-divider" style="margin-top:12px;">✅ Items sin diferencia (${sinDiff.length})</div>`;
+            html += `<table><thead><tr><th>Código</th><th>Descripción</th><th>Virtual</th><th>Físico</th><th>Dif.</th><th>Estado</th></tr></thead><tbody>`;
+            sinDiff.forEach(r => {
+                html += `<tr class="ok-row"><td><strong class="clickable-cell" onclick="navegarCodigo('${r.Codigo}')" style="color:#1d6f9c;">${r.Codigo}</strong></td>
+                    <td>${r.Descripcion}</td><td>${r.Virtual}</td><td>${r.Fisico}</td>
+                    <td class="diff-zero">0</td><td>✅ OK</td></tr>`;
+            });
+            html += `</tbody></table>`;
+        }
+        
+        document.getElementById('detailContent').innerHTML = html;
+        document.getElementById('tecnicoSelect').value = nombre;
+        renderGlobal();
+        document.getElementById('detailView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.navegarCodigo = function(codigo) {
+        if (!codigo || !rawRows.length) return;
+        const rows = rawRows.filter(r => r.Codigo === codigo);
+        rows.sort((a,b) => Math.abs(b.Diferencia) - Math.abs(a.Diferencia));
+        document.getElementById('viewModeTag').textContent = `Código: ${codigo}`;
+        document.getElementById('viewBadge').textContent = `📦 ${codigo}`;
+        document.getElementById('detailTitle').textContent = `📦 Código: ${codigo}  (${rows.length} técnicos)`;
+        let html = `<table><thead><tr><th>Técnico</th><th>Descripción</th><th>Virtual</th><th>Físico</th><th>Dif.</th><th>Estado</th></tr></thead><tbody>`;
+        rows.forEach(r => {
+            const info = getDiffLabel(r.Diferencia);
+            let semaforo = '';
+            if (r.Diferencia === 0) semaforo = '<span class="semaphore green"></span> OK';
+            else if (r.Diferencia < 0) semaforo = '<span class="semaphore yellow"></span> Sobrante';
+            else semaforo = '<span class="semaphore red"></span> Faltante';
+            html += `<tr><td><strong class="clickable-cell" onclick="navegarTecnico('${r.Tecnico}')" style="color:#1d6f9c;">${r.Tecnico}</strong></td>
+                <td>${r.Descripcion}</td><td>${r.Virtual}</td><td>${r.Fisico}</td>
+                <td class="${info.cls}">${r.Diferencia}</td>
+                <td>${semaforo} ${info.text}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        document.getElementById('detailContent').innerHTML = html;
+        document.getElementById('tecnicoSelect').value = '';
+        renderGlobal();
+        document.getElementById('detailView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.resetView = function() {
+        document.getElementById('tecnicoSelect').value = '';
+        document.getElementById('viewModeTag').textContent = 'Vista: global';
+        document.getElementById('viewBadge').textContent = '🌐 Global';
+        document.getElementById('detailTitle').textContent = '📋 Detalle';
+        document.getElementById('detailContent').innerHTML = `<p style="color:#3f6b8a;">Selecciona un técnico o haz clic en un código para ver el detalle.</p>`;
+        renderGlobal();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    // ============================================================
+    // 6. FILTROS KPIs
+    // ============================================================
+    window.filtrarItemsAuditados = function() {
+        if (!rawRows.length) return;
+        const uniqueMap = new Map();
+        rawRows.forEach(r => {
+            if (!uniqueMap.has(r.Codigo)) {
+                uniqueMap.set(r.Codigo, { descripcion: r.Descripcion, count: 0 });
+            }
+            uniqueMap.get(r.Codigo).count++;
+        });
+        const items = Array.from(uniqueMap.entries()).sort((a,b) => b[1].count - a[1].count);
+        document.getElementById('viewModeTag').textContent = 'Filtro: items auditados';
+        document.getElementById('viewBadge').textContent = `📋 ${items.length} códigos`;
+        document.getElementById('detailTitle').textContent = `📋 Items auditados (${items.length} códigos únicos)`;
+        let html = `<div class="summary-note">Total de códigos únicos: <strong>${items.length}</strong> | Total de registros: <strong>${rawRows.length}</strong></div>`;
+        html += `<table><thead><tr><th>Código</th><th>Descripción</th><th>Registros</th></tr></thead><tbody>`;
+        items.forEach(([codigo, data]) => {
+            html += `<tr><td><strong class="clickable-cell" onclick="navegarCodigo('${codigo}')" style="color:#1d6f9c;">${codigo}</strong></td>
+                <td>${data.descripcion}</td><td>${data.count}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        document.getElementById('detailContent').innerHTML = html;
+        document.getElementById('detailView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.filtrarVirtual = function() {
+        if (!rawRows.length) return;
+        const total = rawRows.reduce((s, r) => s + r.Virtual, 0);
+        const byCode = new Map();
+        const byTec = new Map();
+        rawRows.forEach(r => {
+            if (!byCode.has(r.Codigo)) byCode.set(r.Codigo, { desc: r.Descripcion, total: 0 });
+            byCode.get(r.Codigo).total += r.Virtual;
+            if (!byTec.has(r.Tecnico)) byTec.set(r.Tecnico, 0);
+            byTec.get(r.Tecnico) += r.Virtual;
+        });
+        const sortedCode = Array.from(byCode.entries()).sort((a,b) => b[1].total - a[1].total);
+        const sortedTec = Array.from(byTec.entries()).sort((a,b) => b[1] - a[1]);
+
+        document.getElementById('viewModeTag').textContent = 'Filtro: total virtual';
+        document.getElementById('viewBadge').textContent = `📊 Virtual: ${total.toFixed(1)}`;
+        document.getElementById('detailTitle').textContent = `📊 Total virtual: ${total.toFixed(1)} unidades`;
+        let html = `<div class="summary-note">Total virtual: <strong>${total.toFixed(1)}</strong> unidades</div>`;
+        html += `<h4 style="margin:10px 0 6px;font-size:14px;">📦 Por código:</h4><table><thead><tr><th>Código</th><th>Descripción</th><th>Total</th></tr></thead><tbody>`;
+        sortedCode.forEach(([codigo, data]) => {
+            html += `<tr><td><strong class="clickable-cell" onclick="navegarCodigo('${codigo}')" style="color:#1d6f9c;">${codigo}</strong></td>
+                <td>${data.desc}</td><td>${data.total.toFixed(1)}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        html += `<h4 style="margin:10px 0 6px;font-size:14px;">👤 Por técnico:</h4><table><thead><tr><th>Técnico</th><th>Total</th></tr></thead><tbody>`;
+        sortedTec.forEach(([nombre, totalTec]) => {
+            html += `<tr><td><strong class="clickable-cell" onclick="navegarTecnico('${nombre}')" style="color:#1d6f9c;">${nombre}</strong></td>
+                <td>${totalTec.toFixed(1)}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        document.getElementById('detailContent').innerHTML = html;
+        document.getElementById('detailView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.filtrarFisico = function() {
+        if (!rawRows.length) return;
+        const total = rawRows.reduce((s, r) => s + r.Fisico, 0);
+        const byCode = new Map();
+        const byTec = new Map();
+        rawRows.forEach(r => {
+            if (!byCode.has(r.Codigo)) byCode.set(r.Codigo, { desc: r.Descripcion, total: 0 });
+            byCode.get(r.Codigo).total += r.Fisico;
+            if (!byTec.has(r.Tecnico)) byTec.set(r.Tecnico, 0);
+            byTec.get(r.Tecnico) += r.Fisico;
+        });
+        const sortedCode = Array.from(byCode.entries()).sort((a,b) => b[1].total - a[1].total);
+        const sortedTec = Array.from(byTec.entries()).sort((a,b) => b[1] - a[1]);
+
+        document.getElementById('viewModeTag').textContent = 'Filtro: total físico';
+        document.getElementById('viewBadge').textContent = `📊 Físico: ${total.toFixed(1)}`;
+        document.getElementById('detailTitle').textContent = `📊 Total físico: ${total.toFixed(1)} unidades`;
+        let html = `<div class="summary-note">Total físico: <strong>${total.toFixed(1)}</strong> unidades</div>`;
+        html += `<h4 style="margin:10px 0 6px;font-size:14px;">📦 Por código:</h4><table><thead><tr><th>Código</th><th>Descripción</th><th>Total</th></tr></thead><tbody>`;
+        sortedCode.forEach(([codigo, data]) => {
+            html += `<tr><td><strong class="clickable-cell" onclick="navegarCodigo('${codigo}')" style="color:#1d6f9c;">${codigo}</strong></td>
+                <td>${data.desc}</td><td>${data.total.toFixed(1)}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        html += `<h4 style="margin:10px 0 6px;font-size:14px;">👤 Por técnico:</h4><table><thead><tr><th>Técnico</th><th>Total</th></tr></thead><tbody>`;
+        sortedTec.forEach(([nombre, totalTec]) => {
+            html += `<tr><td><strong class="clickable-cell" onclick="navegarTecnico('${nombre}')" style="color:#1d6f9c;">${nombre}</strong></td>
+                <td>${totalTec.toFixed(1)}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        document.getElementById('detailContent').innerHTML = html;
+        document.getElementById('detailView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.filtrarDiferencia = function() {
+        if (!rawRows.length) return;
+        const total = rawRows.reduce((s, r) => s + r.Diferencia, 0);
+        const diffs = rawRows.filter(r => r.Diferencia !== 0);
+        const positivos = diffs.filter(r => r.Diferencia > 0);
+        const negativos = diffs.filter(r => r.Diferencia < 0);
+        const diffInfo = getDiffLabel(total);
+
+        document.getElementById('viewModeTag').textContent = 'Filtro: diferencia global';
+        document.getElementById('viewBadge').textContent = `📊 Dif: ${total.toFixed(1)}`;
+        document.getElementById('detailTitle').textContent = `📊 Diferencia global: ${total.toFixed(1)} (${diffInfo.text})`;
+        let html = `<div class="summary-note">Diferencia total: <strong>${total.toFixed(1)}</strong> ${diffInfo.emoji} ${diffInfo.text} | 
+            <span class="diff-faltante">🔴 +${positivos.reduce((s,r) => s + r.Diferencia, 0).toFixed(1)} faltante</span> | 
+            <span class="diff-sobrante">🟢 ${negativos.reduce((s,r) => s + r.Diferencia, 0).toFixed(1)} sobrante</span></div>`;
+        html += `<h4 style="margin:10px 0 6px;font-size:14px;">📋 Detalle de diferencias (${diffs.length} items):</h4>`;
+        html += `<table><thead><tr><th>Técnico</th><th>Código</th><th>Descripción</th><th>Virtual</th><th>Físico</th><th>Dif.</th><th>Estado</th></tr></thead><tbody>`;
+        const sortedDiffs = [...diffs].sort((a,b) => Math.abs(b.Diferencia) - Math.abs(a.Diferencia));
+        sortedDiffs.forEach(r => {
+            const info = getDiffLabel(r.Diferencia);
+            html += `<tr><td><strong class="clickable-cell" onclick="navegarTecnico('${r.Tecnico}')" style="color:#1d6f9c;">${r.Tecnico}</strong></td>
+                <td><strong class="clickable-cell" onclick="navegarCodigo('${r.Codigo}')" style="color:#1d6f9c;">${r.Codigo}</strong></td>
+                <td>${r.Descripcion}</td><td>${r.Virtual}</td><td>${r.Fisico}</td>
+                <td class="${info.cls}">${r.Diferencia}</td>
+                <td>${info.emoji} ${info.text}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        document.getElementById('detailContent').innerHTML = html;
+        document.getElementById('detailView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.filtrarTecnicosConDiff = function() {
+        if (!rawRows.length) return;
+        const tecMap = new Map();
+        rawRows.forEach(r => {
+            if (!tecMap.has(r.Tecnico)) tecMap.set(r.Tecnico, { hasDiff: false });
+            if (r.Diferencia !== 0) tecMap.get(r.Tecnico).hasDiff = true;
+        });
+        const conDiff = Array.from(tecMap.entries()).filter(([_, data]) => data.hasDiff).map(([nombre]) => nombre);
+        if (conDiff.length === 0) {
+            document.getElementById('detailContent').innerHTML = `<p>✅ Todos los técnicos auditados tienen diferencias cero.</p>`;
+            return;
+        }
+        document.getElementById('viewModeTag').textContent = 'Filtro: técnicos con diferencias';
+        document.getElementById('viewBadge').textContent = '⚠️ Con diferencias';
+        document.getElementById('detailTitle').textContent = `⚠️ Técnicos con diferencias (${conDiff.length})`;
+        let html = `<div class="summary-note">${conDiff.length} técnicos tienen al menos una diferencia.</div>`;
+        html += `<table><thead><tr><th>Técnico</th><th>Diferencia total</th><th>Items con diff</th><th>Estado</th></tr></thead><tbody>`;
+        conDiff.forEach(nombre => {
+            const rows = rawRows.filter(r => r.Tecnico === nombre);
+            const totalDiff = rows.reduce((s, r) => s + r.Diferencia, 0);
+            const countDiff = rows.filter(r => r.Diferencia !== 0).length;
+            const info = getDiffLabel(totalDiff);
+            html += `<tr><td><strong class="clickable-cell" onclick="navegarTecnico('${nombre}')" style="color:#1d6f9c;">${nombre}</strong></td>
+                <td class="${info.cls}">${totalDiff.toFixed(1)}</td>
+                <td>${countDiff}</td>
+                <td>${info.emoji} ${info.text}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        document.getElementById('detailContent').innerHTML = html;
+        document.getElementById('detailView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    window.filtrarTecnicosSinDiff = function() {
+        if (!rawRows.length) return;
+        const tecMap = new Map();
+        rawRows.forEach(r => {
+            if (!tecMap.has(r.Tecnico)) tecMap.set(r.Tecnico, { hasDiff: false });
+            if (r.Diferencia !== 0) tecMap.get(r.Tecnico).hasDiff = true;
+        });
+        const sinDiff = Array.from(tecMap.entries()).filter(([_, data]) => !data.hasDiff).map(([nombre]) => nombre);
+        if (sinDiff.length === 0) {
+            document.getElementById('detailContent').innerHTML = `<p>⚠️ Todos los técnicos tienen alguna diferencia.</p>`;
+            return;
+        }
+        document.getElementById('viewModeTag').textContent = 'Filtro: técnicos sin diferencias';
+        document.getElementById('viewBadge').textContent = '✅ Sin diferencias';
+        document.getElementById('detailTitle').textContent = `✅ Técnicos sin diferencias (${sinDiff.length})`;
+        let html = `<div class="summary-note">${sinDiff.length} técnicos tienen diferencia cero en todos sus items.</div>`;
+        html += `<table><thead><tr><th>Técnico</th><th>Items auditados</th></tr></thead><tbody>`;
+        sinDiff.forEach(nombre => {
+            const rows = rawRows.filter(r => r.Tecnico === nombre);
+            html += `<tr><td><strong class="clickable-cell" onclick="navegarTecnico('${nombre}')" style="color:#1d6f9c;">${nombre}</strong></td>
+                <td>${rows.length}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        document.getElementById('detailContent').innerHTML = html;
+        document.getElementById('detailView').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    // ============================================================
+    // 7. CARGA DE EXCEL (auditoría)
+    // ============================================================
+    window.cargarExcel = function(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const json = XLSX.utils.sheet_to_json(sheet);
+                if (!json || !json.length) {
+                    alert('El archivo está vacío o no tiene el formato esperado.');
+                    return;
+                }
+                let mes = '';
+                const primeraFecha = json[0]['Fecha'] || json[0]['fecha'] || '';
+                if (primeraFecha) {
+                    try {
+                        const d = new Date(primeraFecha);
+                        if (!isNaN(d)) mes = d.toISOString().substring(0, 7);
+                    } catch(e) {}
+                }
+                if (!mes) {
+                    mes = prompt('Ingrese el mes de esta auditoría (YYYY-MM):', new Date().toISOString().substring(0,7));
+                    if (!mes) return;
+                }
+
+                const newRows = json.map(row => {
+                    const virtual = parseFloat(row['Virtual'] || row['virtual'] || 0);
+                    const fisico = parseFloat(row['Físico'] || row['Fisico'] || row['físico'] || 0);
+                    const diff = parseFloat(row['Diferencia'] || row['diferencia'] || (virtual - fisico));
+                    return {
+                        Fecha: row['Fecha'] || row['fecha'] || '',
+                        Tecnico: row['Técnico encargado'] || row['tecnico encargado'] || row['Tecnico'] || row['tecnico'] || '',
+                        Codigo: row['Código'] || row['codigo'] || '',
+                        Descripcion: row['Descripción'] || row['descripcion'] || '',
+                        Virtual: virtual,
+                        Fisico: fisico,
+                        Diferencia: diff,
+                        Mes: mes
+                    };
+                }).filter(r => r.Tecnico && r.Codigo);
+
+                if (!newRows.length) {
+                    alert('No se pudieron leer filas válidas.');
+                    return;
+                }
+
+                const nombresTecnicos = new Set(tecnicosList.map(t => t.nombre));
+                let tecnicosNoEncontrados = [];
+                newRows.forEach(r => {
+                    if (!nombresTecnicos.has(r.Tecnico)) {
+                        tecnicosNoEncontrados.push(r.Tecnico);
+                    }
+                });
+                if (tecnicosNoEncontrados.length > 0) {
+                    const unique = [...new Set(tecnicosNoEncontrados)];
+                    if (confirm(`⚠️ Los siguientes técnicos no están en la lista oficial:\n${unique.join('\n')}\n\n¿Desea agregarlos automáticamente?`)) {
+                        unique.forEach(nombre => {
+                            if (!tecnicosList.some(t => t.nombre === nombre)) {
+                                tecnicosList.push({ nombre: nombre, auditado: false, fecha: '', mes: mes });
+                            }
+                        });
+                        await saveToStorage();
+                    }
+                }
+
+                rawRows = rawRows.concat(newRows);
+                await saveToStorage();
+                resetView();
+                alert(`✅ ${newRows.length} filas cargadas para el mes ${mes}. Total: ${rawRows.length} filas.`);
+            } catch (err) {
+                alert('Error al leer el archivo: ' + err.message);
+            }
+        };
+        reader.readAsArrayBuffer(file);
+        event.target.value = '';
+    };
+
+    // ============================================================
+    // 8. TÉCNICOS - LISTADO ORDENADO Y EDITABLE
+    // ============================================================
+    function actualizarEstadoTecnicos() {
+        const auditadosSet = new Set();
+        const mesPorTecnico = new Map();
+        rawRows.forEach(r => {
+            if (r.Tecnico) {
+                auditadosSet.add(r.Tecnico);
+                const mes = r.Mes || (r.Fecha ? r.Fecha.substring(0,7) : '');
+                if (mes && !mesPorTecnico.has(r.Tecnico)) {
+                    mesPorTecnico.set(r.Tecnico, mes);
+                }
+            }
+        });
+        tecnicosList.forEach(t => {
+            t.auditado = auditadosSet.has(t.nombre);
+            if (!t.mes || t.mes === '') {
+                t.mes = mesPorTecnico.get(t.nombre) || '';
+            }
+            const rows = rawRows.filter(r => r.Tecnico === t.nombre);
+            if (rows.length > 0) {
+                const fechas = rows.map(r => r.Fecha || r.Mes || '').filter(f => f);
+                t.fecha = fechas.length > 0 ? fechas[0] : '';
+            } else {
+                t.fecha = '';
+            }
+        });
+        saveToStorage();
+    }
+
+    function findTecnicoIndex(nombre) {
+        return tecnicosList.findIndex(t => t.nombre === nombre);
+    }
+
+    function editarTecnico(nombre) {
+        const index = findTecnicoIndex(nombre);
+        if (index === -1) {
+            alert('Técnico no encontrado');
+            return;
+        }
+        const nuevo = prompt('Editar nombre del técnico:', tecnicosList[index].nombre);
+        if (nuevo && nuevo.trim() && nuevo.trim() !== tecnicosList[index].nombre) {
+            if (tecnicosList.some(t => t.nombre === nuevo.trim())) {
+                alert('Ya existe un técnico con ese nombre.');
+                return;
+            }
+            const viejo = tecnicosList[index].nombre;
+            rawRows.forEach(r => {
+                if (r.Tecnico === viejo) r.Tecnico = nuevo.trim();
+            });
+            tecnicosList[index].nombre = nuevo.trim();
+            saveToStorage();
+            renderGlobal();
+            renderTecnicos();
+        }
+    }
+
+    function eliminarTecnico(nombre) {
+        const index = findTecnicoIndex(nombre);
+        if (index === -1) {
+            alert('Técnico no encontrado');
+            return;
+        }
+        if (confirm(`¿Eliminar a "${tecnicosList[index].nombre}" de la lista?`)) {
+            tecnicosList.splice(index, 1);
+            saveToStorage();
+            renderGlobal();
+            renderTecnicos();
+        }
+    }
+
+    function editarMesTecnico(nombre, inputElement) {
+        const index = findTecnicoIndex(nombre);
+        if (index === -1) return;
+        const nuevoMes = inputElement.value;
+        if (nuevoMes && nuevoMes.match(/^\d{4}-\d{2}$/)) {
+            tecnicosList[index].mes = nuevoMes;
+            rawRows.forEach(r => {
+                if (r.Tecnico === nombre) {
+                    r.Mes = nuevoMes;
+                }
+            });
+            saveToStorage();
+            renderGlobal();
+            renderTecnicos();
+            inputElement.style.borderColor = '#1f9d5a';
+            setTimeout(() => { inputElement.style.borderColor = '#c7d9eb'; }, 1500);
+        } else if (nuevoMes === '') {
+            tecnicosList[index].mes = '';
+            saveToStorage();
+            renderGlobal();
+            renderTecnicos();
+        } else {
+            alert('Formato de mes inválido. Use YYYY-MM (ej: 2026-03)');
+            inputElement.value = tecnicosList[index].mes || '';
+        }
+    }
+
+    function renderTecnicos() {
+        const tbody = document.getElementById('tecnicosListBody');
+        const filtroMes = document.getElementById('filtroMesTecnicos').value;
+        let list = [...tecnicosList];
+        
+        if (filtroMes) {
+            const auditadosEnMes = new Set();
+            rawRows.forEach(r => {
+                const mes = r.Mes || (r.Fecha ? r.Fecha.substring(0,7) : '');
+                if (mes === filtroMes && r.Tecnico) {
+                    auditadosEnMes.add(r.Tecnico);
+                }
+            });
+            list = list.map(t => {
+                const auditado = auditadosEnMes.has(t.nombre) || t.mes === filtroMes;
+                return { ...t, auditado, mes: auditado ? (t.mes || filtroMes) : t.mes };
+            });
+        }
+
+        list.sort((a, b) => {
+            if (a.auditado && !b.auditado) return -1;
+            if (!a.auditado && b.auditado) return 1;
+            return a.nombre.localeCompare(b.nombre);
+        });
+
+        tbody.innerHTML = list.map((t) => {
+            const status = t.auditado ? 
+                `<span class="status-auditado"><span class="semaphore green"></span> Auditado</span>` : 
+                `<span class="status-pendiente"><span class="semaphore red"></span> Pendiente</span>`;
+            const mesMostrar = t.mes || t.fecha?.substring(0,7) || '';
+            const rowClass = t.auditado ? 'tec-row-auditado' : 'tec-row-pendiente';
+            return `
+                <tr class="${rowClass}">
+                    <td>${list.indexOf(t) + 1}</td>
+                    <td><strong class="clickable-cell" onclick="navegarTecnico('${t.nombre}')" style="color:#1d6f9c;">${t.nombre}</strong></td>
+                    <td>${status}</td>
+                    <td>
+                        <div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap;">
+                            <input type="month" class="mes-edit-input" value="${mesMostrar}" 
+                                   onchange="editarMesTecnico('${t.nombre}', this)" 
+                                   placeholder="YYYY-MM"
+                                   title="Escribe el mes en formato YYYY-MM (ej: 2026-03)">
+                            ${mesMostrar ? `<span class="mes-tag">${mesMostrar}</span>` : ''}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="tec-actions">
+                            <button class="btn-sm" onclick="editarTecnico('${t.nombre}')" title="Editar nombre">✏️</button>
+                            <button class="btn-sm danger" onclick="eliminarTecnico('${t.nombre}')" title="Eliminar">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function agregarTecnicoDesdeInput() {
+        const input = document.getElementById('nuevoTecnicoInput');
+        const nombre = input.value.trim();
+        if (!nombre) {
+            alert('Por favor, ingrese un nombre.');
+            return;
+        }
+        if (tecnicosList.some(t => t.nombre === nombre)) {
+            alert('Este técnico ya está en la lista.');
+            input.value = '';
+            return;
+        }
+        tecnicosList.push({ nombre: nombre, auditado: false, fecha: '', mes: '' });
+        await saveToStorage();
+        input.value = '';
+        renderTecnicos();
+        renderGlobal();
+        alert(`✅ Técnico "${nombre}" agregado correctamente.`);
+    }
+
+    function agregarTecnico() {
+        const nombre = prompt('Ingrese el nombre del nuevo técnico:');
+        if (nombre && nombre.trim()) {
+            if (tecnicosList.some(t => t.nombre === nombre.trim())) {
+                alert('Este técnico ya está en la lista.');
+                return;
+            }
+            tecnicosList.push({ nombre: nombre.trim(), auditado: false, fecha: '', mes: '' });
+            saveToStorage();
+            renderTecnicos();
+            renderGlobal();
+        }
+    }
+
+    function limpiarFiltroMes() {
+        document.getElementById('filtroMesTecnicos').value = '';
+        renderTecnicos();
+    }
+
+    function exportarTecnicos() {
+        const data = tecnicosList.map((t, i) => ({
+            '#': i+1,
+            'Técnico': t.nombre,
+            'Auditado': t.auditado ? 'Sí' : 'No',
+            'Mes auditoría': t.mes || t.fecha?.substring(0,7) || ''
+        }));
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, 'Técnicos');
+        XLSX.writeFile(wb, 'listado_tecnicos.xlsx');
+    }
+
+    function cargarTecnicosDesdeExcel() {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = '.xlsx,.xls';
+        input.onchange = function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                try {
+                    const data = new Uint8Array(ev.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet);
+                    if (!json || !json.length) {
+                        alert('El archivo está vacío.');
+                        return;
+                    }
+                    let count = 0;
+                    json.forEach(row => {
+                        const nombre = row['Técnico'] || row['tecnico'] || row['Nombre'] || row['nombre'] || '';
+                        if (nombre && nombre.trim() && !tecnicosList.some(t => t.nombre === nombre.trim())) {
+                            tecnicosList.push({ nombre: nombre.trim(), auditado: false, fecha: '', mes: '' });
+                            count++;
+                        }
+                    });
+                    if (count > 0) {
+                        saveToStorage();
+                        renderTecnicos();
+                        renderGlobal();
+                        alert(`✅ ${count} técnicos importados correctamente.`);
+                    } else {
+                        alert('No se encontraron nuevos técnicos para importar.');
+                    }
+                } catch (err) {
+                    alert('Error al leer el archivo: ' + err.message);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        };
+        input.click();
+    }
+
+    // Exponer funciones globalmente
+    window.editarTecnico = editarTecnico;
+    window.eliminarTecnico = eliminarTecnico;
+    window.editarMesTecnico = editarMesTecnico;
+    window.agregarTecnico = agregarTecnico;
+    window.agregarTecnicoDesdeInput = agregarTecnicoDesdeInput;
+    window.limpiarFiltroMes = limpiarFiltroMes;
+    window.exportarTecnicos = exportarTecnicos;
+    window.cargarTecnicosDesdeExcel = cargarTecnicosDesdeExcel;
+    window.renderTecnicos = renderTecnicos;
+
+    // ============================================================
+    // 9. TABS
+    // ============================================================
+    window.switchTab = function(tab) {
+        currentTab = tab;
+        document.getElementById('tabAuditoriaContent').classList.toggle('active', tab === 'auditoria');
+        document.getElementById('tabTecnicosContent').classList.toggle('active', tab === 'tecnicos');
+        document.getElementById('tabAuditoria').classList.toggle('active', tab === 'auditoria');
+        document.getElementById('tabTecnicos').classList.toggle('active', tab === 'tecnicos');
+        if (tab === 'tecnicos') {
+            actualizarEstadoTecnicos();
+            renderTecnicos();
+        }
+    };
+
+    // ============================================================
+    // 10. INICIALIZACIÓN
+    // ============================================================
+    (async function init() {
+        await loadFromStorage();
+        resetView();
+    })();
+</script>
+</body>
+</html>
